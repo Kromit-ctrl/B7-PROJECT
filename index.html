@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>COM 316 - B7 Academic Advising Kiosk | NLP + XAI + 3D</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<!-- Our 4 files - ORDER MATTERS -->
+<script src="NLPEngine.js"></script>
+<script src="inferenceEngine.js"></script>
+<script src="app.js"></script>
+<style>
+  body{font-family:Arial; background:#f2f4f8; padding:20px; max-width:900px; margin:auto}
+  h1{color:#1a3a6b} .card{background:white; padding:20px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.1); margin-bottom:20px}
+  input,select{width:100%; padding:12px; margin:8px 0; font-size:16px}
+  button{padding:12px 18px; font-size:16px; background:#1a3a6b; color:white; border:0; border-radius:8px; cursor:pointer; margin-right:8px}
+  #result{margin-top:15px; background:#eef6ff; padding:15px; border-radius:8px; white-space:pre-wrap}
+  #trace{margin-top:10px; background:#fff8e1; padding:15px; border-radius:8px; white-space:pre-wrap}
+  .yes{color:green; font-weight:bold} .no{color:red; font-weight:bold}
+  #treeInfo{background:#e8f5e9; padding:15px; border-radius:8px; margin-top:10px}
+  code{background:#eee; padding:2px 6px; border-radius:4px}
+</style>
+</head>
+<body>
+<h1>🎓 University Academic Advising Kiosk - B7</h1>
+<p><b>NLP Pipeline (NLPEngine.js) → kb.json (28 Rules + CF) → Backward-Chaining → 3D XAI HUD</b><br>
+Try Kiswahili/Sheng: <code>Ninaweza kufanya mtihani maalum COM 316? Nimepata 38%</code> or <code>Niko na sup kwa COM 316 nimefail 38?</code></p>
+
+<div class="card">
+  <label>Ask your question (English / Kiswahili / Sheng)</label>
+  <input id="query" value="Am I eligible for special exam in COM 316? I got 38%">
+  <label>Your Mark %</label><input id="mark" type="number" value="38">
+  <label>Attendance %</label><input id="attendance" type="number" value="85">
+  <label>Exam Type</label>
+  <select id="examType">
+    <option value="special">Special Exam</option>
+    <option value="supplementary">Supplementary Exam</option>
+    <option value="retake">Retake / Repeat Course</option>
+    <option value="progression">Progression to Next Year</option>
+  </select>
+  <label>Reason</label>
+  <select id="reason">
+    <option value="illness">Illness / Medical</option>
+    <option value="none">None</option>
+    <option value="bereavement">Bereavement</option>
+    <option value="other">Other Approved Reason</option>
+  </select>
+  <label>Medical Evidence?</label><select id="evidence"><option value="yes">Yes</option><option value="no">No</option></select>
+  <label>Did you sit for main exam?</label><select id="satExam"><option value="no">No - Missed</option><option value="yes">Yes - Sat</option></select>
+  <label>Prerequisite Passed?</label><select id="prereq"><option value="yes">Yes</option><option value="no">No</option></select>
+  <label>Fees Cleared?</label><select id="fees"><option value="yes">Yes</option><option value="no">No</option></select>
+  <br><br>
+  <button onclick="runAdvisor()">Check Eligibility →</button>
+  <button onclick="showWhy()" style="background:#ff9800">WHY / HOW ?</button>
+  <div id="result">Result will appear here...</div>
+  <div id="trace">WHY / HOW explanation will appear here...</div>
+</div>
+
+<div class="card">
+  <h2>🏛️ 3D Kiosk + Prerequisite Tree + Floating XAI HUD (Rule 4)</h2>
+  <p>Click a coloured box. Drag to look around. The <b>floating white panel</b> is the HUD - it updates live with Tokens, NER, Fired Rules, CF.</p>
+  <div id="treeInfo">Click a course box in 3D below... Chain: COM 111 → COM 212 → COM 316 → COM 410</div>
+
+  <a-scene embedded style="height:520px; width:100%; border-radius:12px; margin-top:10px" cursor="rayOrigin: mouse">
+    <a-sky color="#dbeafe"></a-sky>
+    <a-plane position="0 0 -4" rotation="-90 0 0" width="20" height="20" color="#cbd5e1"></a-plane>
+
+    <!-- Kiosk -->
+    <a-box id="kioskSign" position="0 1.2 -6" width="6" height="2" depth="0.3" color="#1a3a6b"></a-box>
+    <a-text value="ADVISING KIOSK" position="-1.8 1.2 -5.8" color="white" width="6"></a-text>
+
+    <!-- Course boxes - use course-click component -->
+    <a-box id="box-COM111" position="-4.5 0.8 -2" width="1.6" height="1" depth="0.6" color="#22c55e" course-click="course: COM 111"></a-box>
+    <a-text value="COM 111" position="-4.9 0.8 -1.6" color="black" width="4"></a-text>
+    <a-box id="box-COM212" position="-1.5 0.8 -2" width="1.6" height="1" depth="0.6" color="#3b82f6" course-click="course: COM 212"></a-box>
+    <a-text value="COM 212" position="-1.9 0.8 -1.6" color="black" width="4"></a-text>
+    <a-box id="box-COM316" position="1.5 0.8 -2" width="1.6" height="1" depth="0.6" color="#f59e0b" course-click="course: COM 316"></a-box>
+    <a-text value="COM 316" position="1.1 0.8 -1.6" color="black" width="4"></a-text>
+    <a-box id="box-COM410" position="4.5 0.8 -2" width="1.6" height="1" depth="0.6" color="#ef4444" course-click="course: COM 410"></a-box>
+    <a-text value="COM 410" position="4.1 0.8 -1.6" color="black" width="4"></a-text>
+
+    <a-box position="-3 0.8 -2" width="1.4" height="0.1" depth="0.1" color="#333"></a-box>
+    <a-box position="0 0.8 -2" width="1.4" height="0.1" depth="0.1" color="#333"></a-box>
+    <a-box position="3 0.8 -2" width="1.4" height="0.1" depth="0.1" color="#333"></a-box>
+
+    <!-- ===== RULE 4: FLOATING 3D XAI HUD ===== -->
+    <a-entity hud-updater position="0 3.2 -3">
+      <a-plane position="0 0 0" width="7" height="3.2" color="white" opacity="0.95"></a-plane>
+      <a-text id="hudText" value="XAI HUD - Type a question and click Check Eligibility" position="-3.3 1.2 0.1" color="black" width="6.5" wrap-count="70"></a-text>
+      <a-text id="hudCF" value="Certainty: -" position="-3.3 -1.3 0.1" color="#1a3a6b" width="6"></a-text>
+    </a-entity>
+
+    <a-camera position="0 1.6 2.5"><a-cursor></a-cursor></a-camera>
+  </a-scene>
+</div>
+
+<p style="text-align:center; color:#666">Files: index.html + NLPEngine.js + kb.json + inferenceEngine.js + app.js | A-Frame 1.5.0 | Backward-Chaining + CF</p>
+</body>
+</html>
